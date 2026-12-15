@@ -421,6 +421,26 @@ body[data-who=m] [data-g=f],body[data-who=f] [data-g=m]{display:none!important}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+/* install & offline */
+ol.inst{list-style:none;padding:0;margin:0}
+.ist{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);margin:0}
+.ist:last-child{border-bottom:0}
+.ist .n{width:32px;height:32px;border-radius:50%;background:var(--em3);color:var(--em);font-weight:900;display:grid;place-items:center}
+.ist b{display:block;line-height:1.5}
+.ist p{margin:3px 0 0;line-height:1.6}
+.key{min-width:46px;height:46px;padding:0 8px;border-radius:14px;background:var(--card2);border:1.5px solid var(--gold2);display:grid;place-items:center;color:var(--blue)}
+.key .ic{width:26px;height:26px}
+.key.txt{font-weight:900;font-size:.9rem;color:var(--blue)}
+.key.app{padding:0;border:0;background:none}
+.okbox,.infobox{display:flex;gap:10px;align-items:flex-start;border-radius:16px;padding:12px 14px;margin-bottom:12px;font-size:.92rem;line-height:1.7}
+.okbox{background:var(--em3);color:var(--em);border:1px solid var(--em)}
+.infobox{background:var(--blue3);color:var(--blue);border:1px solid var(--blue)}
+.okbox .ic,.infobox .ic{flex:none;margin-top:3px}
+.infobox a{color:inherit;font-weight:800;word-break:break-all}
+.w-inst{display:flex;gap:10px;align-items:flex-start;background:rgba(230,207,155,.14);border:1px solid rgba(230,207,155,.45);border-radius:16px;padding:12px;margin:0 0 16px;max-width:520px;width:100%}
+.w-inst .ic{flex:none;color:#e6cf9b;margin-top:2px}
+.w-inst b{display:block;margin-bottom:8px;line-height:1.6}
+.w-inst .btn{background:#e6cf9b;color:#1c1606;min-height:40px}
 </style>
 </head>
 <body data-who="all">
@@ -478,6 +498,13 @@ body[data-who=m] [data-g=f],body[data-who=f] [data-g=m]{display:none!important}
 <symbol id="i-cash" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></symbol>
 <symbol id="i-text" viewBox="0 0 24 24"><path d="M4 7V5h10v2M9 5v14M7 19h4M14 13v-1h7v1M17.5 12v7M16 19h3"/></symbol>
 <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M6 11H5v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9h-1"/></symbol>
+<symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></symbol>
+<symbol id="i-kebab" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="19" r="1.7" fill="currentColor"/></symbol>
+<symbol id="i-addsq" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></symbol>
+<symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></symbol>
+<symbol id="i-install" viewBox="0 0 24 24"><path d="M12 4v10M8 10.5l4 4 4-4M5 19h14"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
 </defs>
 </svg>
 <div id="app">
@@ -1368,7 +1395,7 @@ function applyPrefs() { document.documentElement.style.setProperty('--fs', S.fs)
 
 /* ============ ui pieces ============ */
 let toastT;
-function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2400); }
+function toast(m, ms = 2400) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 let dlgRes = null, lastFocus = null;
 function ask({t, b = '', ok = 'تأكيد', cancel = 'إلغاء', danger = false, alt = null, html = null}) {
   return new Promise(res => {
@@ -1533,16 +1560,89 @@ function undo(k) {
 }
 
 /* ============ views ============ */
+/* ============ install & offline (website build) ============ */
 // true only in the website build (GitHub Pages): enables offline install. The single-file build keeps it false.
 const HOSTED = true;
+const SITE_URL = 'https://marwanragab21.github.io/rafiq-almutamir/';
+const UA = navigator.userAgent || '';
 const isStandalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
-const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isIOS = () => /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isAndroid = () => /Android/i.test(UA);
+let installEvt = null, instOS = '';
+async function offlineReady() {
+  try {
+    if (!('caches' in window)) return false;
+    for (const k of await caches.keys()) if (k.startsWith('rafiq-') && await (await caches.open(k)).match('./index.html')) return true;
+  } catch (e) {}
+  return false;
+}
+function initInstall() {
+  if (!('serviceWorker' in navigator)) return;
+  try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { return; }
+  const refresh = () => { if (curView === 'home' || curView === 'install') route(); };
+  window.addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); installEvt = ev; refresh(); });
+  window.addEventListener('appinstalled', () => { installEvt = null; toast('تم التثبيت. افتح «رفيق المعتمر» من أيقونته مرة وأنت متصل.', 5000); refresh(); });
+  if (isStandalone()) navigator.serviceWorker.ready.then(offlineReady).then(ok => {
+    const st = $('#offst'); if (st) setOffst(st, ok);
+    let seen = false; try { seen = !!localStorage.getItem(KEY + '-offline'); localStorage.setItem(KEY + '-offline', '1'); } catch (e) {}
+    if (ok && !seen) toast('✓ التطبيق جاهز للعمل دون إنترنت', 5000);
+  }).catch(() => {});
+}
+async function installNow() {
+  if (!installEvt) { go('install'); return; }
+  const ev = installEvt; installEvt = null;
+  try { await ev.prompt(); await ev.userChoice; } catch (e) {}
+  if (curView === 'home' || curView === 'install') route();
+}
+function setOffst(el, ok) {
+  el.className = ok ? 'okbox' : 'infobox';
+  el.innerHTML = ok ? `${ic('okc')}<span><b>التطبيق مثبّت وجاهز للعمل دون إنترنت.</b> افتحه من أيقونته في أي وقت، حتى في وضع الطيران.</span>`
+    : `${ic('clock')}<span><b>جارٍ حفظ التطبيق على جهازك…</b> أبقِه مفتوحًا لحظات وأنت متصل بالإنترنت، ثم أعد فتحه.</span>`;
+}
 function installCard() {
   if (!HOSTED || isStandalone()) return '';
-  const how = isIOS()
-    ? 'من Safari: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».'
-    : 'من Chrome: افتح القائمة ⋮ ثم «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».';
-  return `<div class="card" id="install"><div class="mode">${ic('phone')}<div><h3>ثبّت التطبيق ليعمل دون إنترنت</h3><p class="muted small" style="margin:0">${how} بعدها افتحه من أيقونته على الشاشة، ويعمل كاملًا حتى دون اتصال.</p></div></div></div>`;
+  return `<div class="card" id="inst-card"><div class="mode">${ic('phone')}<div><h3>ثبّته ليعمل دون إنترنت</h3><p class="muted small" style="margin:0 0 10px">أضِفه إلى شاشتك الرئيسية الآن وأنت متصل، ثم افتحه من أيقونته في أي وقت، حتى في وضع الطيران.</p><div class="btns">${installEvt ? `<button class="btn" data-act="install-now">${ic('install')} ثبّت الآن</button>` : ''}<a class="btn${installEvt ? ' ghost' : ''}" href="#install">${ic('list')} طريقة التثبيت</a></div></div></div></div>`;
+}
+const APPIC = `<svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0b4a38"/><path d="M16 24l16-7 16 7-16 7z" fill="#333"/><path d="M16 24l16 7v18l-16-7z" fill="#111"/><path d="M48 24l-16 7v18l16-7z" fill="#222"/><path d="M16 29l16 7 16-7v3l-16 7-16-7z" fill="#d8b45e"/></svg>`;
+function vInstall() {
+  const os = instOS || (isAndroid() ? 'android' : 'ios');
+  const key = k => k.startsWith('<') ? k : k.startsWith('txt:') ? `<span class="key txt">${k.slice(4)}</span>` : `<span class="key">${ic(k)}</span>`;
+  const step = (n, k, title, body = '') => `<li class="ist"><span class="n">${n2a(n)}</span><div><b>${title}</b>${body ? `<p class="small muted">${body}</p>` : ''}</div>${k ? key(k) : ''}</li>`;
+  const browser = os === 'ios' ? 'Safari' : 'Chrome';
+  const copyBtn = (u, l) => `<button class="btn soft sm" data-act="copy-link" data-u="${u}">${ic('copy')} ${l}</button>`;
+  const appKey = `<span class="key app">${APPIC}</span>`;
+  const status = !HOSTED
+    ? `<div class="infobox">${ic('info')}<span><b>هذه نسخة الملف</b>، وتعمل دون إنترنت على هذا الجهاز مباشرة. لتثبيت التطبيق على الآيفون أو الأندرويد افتح رابط الموقع واتبع الخطوات:<br><a href="${SITE_URL}" target="_blank" rel="noopener" dir="ltr">${SITE_URL.replace('https://', '')}</a></span></div>`
+    : isStandalone() ? `<div class="infobox" id="offst">${ic('clock')}<span>جارٍ التحقق…</span></div>`
+    : `<div class="banner">${ic('warn')} التطبيق لم يُثبَّت بعد على شاشتك الرئيسية. اتبع الخطوات التالية <b>وأنت متصل بالإنترنت</b>، ويُفضَّل قبل السفر.</div>`;
+  const ios = `<ol class="inst">
+${step(1, 'compass', 'افتح الرابط في Safari', 'إذا فتحته من داخل واتساب أو تطبيق آخر ولم تجد الخيارات التالية، فانسخ الرابط والصقه في Safari.')}
+${step(2, 'share', 'اضغط زر المشاركة', 'تجده أسفل الشاشة أو أعلاها. وفي الإصدارات الحديثة قد تضغط أولًا على زر ⋯ ثم «مشاركة».')}
+${step(3, 'addsq', 'اختر «إضافة إلى الشاشة الرئيسية»', 'إذا لم يظهر فاسحب القائمة لأعلى، أو اضغط «عرض المزيد».')}
+${step(4, 'txt:إضافة', 'اضغط «إضافة»', 'ستظهر أيقونة «رفيق المعتمر» على شاشتك الرئيسية.')}
+${step(5, appKey, 'افتحه من الأيقونة مرة وأنت متصل', 'انتظر حتى تظهر رسالة «جاهز للعمل دون إنترنت». الآيفون يحفظ التطبيق المثبّت منفصلًا عن Safari، فلا تتخطَّ هذه الخطوة.')}
+</ol>`;
+  const android = `${installEvt ? `<div class="center" style="margin:4px 0 12px"><button class="btn xl" data-act="install-now">${ic('install')} ثبّت الآن</button><p class="small muted" style="margin:6px 0 0">ثم اضغط «تثبيت». أو اتبع الخطوات يدويًا:</p></div>` : ''}<ol class="inst">
+${step(1, 'compass', 'افتح الرابط في Chrome', 'إذا فتحته من داخل واتساب أو تطبيق آخر، فاختر «فتح في Chrome» من قائمته، أو انسخ الرابط والصقه في Chrome.')}
+${step(2, 'kebab', 'اضغط زر القائمة ⋮', 'في أعلى الشاشة.')}
+${step(3, 'install', 'اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»', 'ثم اضغط «تثبيت».')}
+${step(4, appKey, 'افتحه من الأيقونة مرة وأنت متصل', 'انتظر حتى تظهر رسالة «جاهز للعمل دون إنترنت».')}
+</ol>`;
+  return {title:'طريقة التثبيت', back:'home', tab:'prefs', html:`
+${status}
+<div class="card"><h3>ثبّته على موبايلك ليعمل دون إنترنت</h3>
+<div class="center" style="margin:6px 0 10px"><div class="seg" role="group" aria-label="نوع الموبايل">${[['ios', 'آيفون'], ['android', 'أندرويد']].map(([v, l]) => `<button data-act="inst-os" data-v="${v}" aria-pressed="${os === v}">${l}</button>`).join('')}</div></div>
+${os === 'ios' ? ios : android}
+<div class="btns" style="margin-top:6px">${copyBtn(SITE_URL, 'نسخ الرابط')}</div></div>
+<div class="card"><h3>بعد التثبيت</h3><ul class="dots" style="margin:0">
+<li>افتحه من أيقونته في أي وقت، حتى في وضع الطيران، ويُحفظ تقدّمك على جهازك.</li>
+<li>للتأكد: شغّل وضع الطيران ثم افتحه من الأيقونة.</li>
+<li>لا تحذف الأيقونة، ولا تمسح «بيانات المواقع» من إعدادات ${browser}؛ فقد يُمسح التطبيق وتقدّمك.</li>
+<li>ثبّته قبل السفر وأنت على شبكة جيدة، لا في الحرم.</li></ul></div>
+<div class="card"><h3>شارك التطبيق</h3><p class="small muted" style="margin:0 0 10px">أرسل رابط هذه الصفحة لمن تريد، فتفتح له خطوات التثبيت مباشرة.</p>
+<p class="small" dir="ltr" style="margin:0 0 10px;word-break:break-all;text-align:left">${SITE_URL}#install</p>
+<div class="btns">${copyBtn(SITE_URL + '#install', 'نسخ رابط الخطوات')}</div></div>`,
+  after() { const st = $('#offst'); if (st) offlineReady().then(ok => setOffst(st, ok)); }};
 }
 function vHome() {
   const p = progress(), st = S.started && !S.finished, fin = !!S.finished, cur = STEPS[S.step];
@@ -1739,6 +1839,7 @@ function vPrefs() {
   const seg = (act, cur, opts, lbl) => `<div class="seg" role="group" aria-label="${lbl}">${opts.map(([v, l]) => `<button data-act="${act}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`;
   return {title:'الإعدادات', tab:'prefs', html:`
 ${!canStore ? `<div class="banner">${ic('warn')} التخزين المحلي غير متاح في هذا المتصفح أو الوضع، فلن يُحفظ تقدّمك بعد إغلاق الصفحة.</div>` : ''}
+<div class="card"><div class="mode">${ic('phone')}<div><h3>التثبيت والعمل دون إنترنت</h3><p class="muted small" style="margin:0 0 10px">خطوات إضافة التطبيق إلى الشاشة الرئيسية على الآيفون والأندرويد، ورابط لمشاركته.</p><a class="btn soft" href="#install">${ic('list')} طريقة التثبيت</a></div></div></div>
 <div class="card"><h3>المظهر</h3>
 <div class="set"><div class="lbl"><b>الوضع</b><small>فاتح أو داكن أو حسب الجهاز</small></div>${seg('set-theme', S.theme, [['light', 'فاتح'], ['dark', 'داكن'], ['auto', 'تلقائي']], 'الوضع')}</div>
 <div class="set" style="display:block"><div class="row nw"><div class="lbl sp"><b>حجم الخط</b></div><b id="fs-val">${n2a(Math.round(S.fs * 100))}٪</b></div><input type="range" id="fs" min="0.9" max="1.4" step="0.05" value="${S.fs}" aria-label="حجم الخط"><div class="fsprev">لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ</div></div>
@@ -1784,7 +1885,7 @@ ${past.length ? `<div class="card"><h3>عمرات سابقة مسجّلة</h3><u
 <div class="btns"><a class="btn" href="#home">${ic('home')} الرئيسية</a><button class="btn ghost" data-act="restart">${ic('refresh')} عمرة جديدة</button></div>`};
 }
 
-const VIEWS = {home:vHome, journey:vJourney, stage:vStage, live:vLive, duas:vDuas, guide:vGuide, prefs:vPrefs, done:vDone};
+const VIEWS = {install:vInstall, home:vHome, journey:vJourney, stage:vStage, live:vLive, duas:vDuas, guide:vGuide, prefs:vPrefs, done:vDone};
 let curView = '', curParam = '';
 function route() {
   let h = (location.hash || '').slice(1);
@@ -1829,6 +1930,7 @@ function showWelcome() {
 <ul><li>${ic('book')}<div><b>وضع التعلّم</b><span>شرح مفصّل لكل مرحلة مع الأحكام والرسوم التوضيحية والمراجع الموثّقة.</span></div></li>
 <li>${ic('kaaba')}<div><b>وضع العمرة المباشر</b><span>خطوة واحدة بخط كبير، مع عدّادات الطواف والسعي والأدعية.</span></div></li>
 <li>${ic('okc')}<div><b>يعمل دون اتصال</b><span>يُحفظ تقدّمك تلقائيًا على جهازك، دون تسجيل ولا إرسال بيانات.</span></div></li></ul>
+${HOSTED && !isStandalone() ? `<div class="w-inst">${ic('phone')}<div><b>ليعمل دون إنترنت، ثبّته على شاشتك الرئيسية الآن وأنت متصل.</b><button class="btn sm" data-act="welcome-install">طريقة التثبيت</button></div></div>` : ''}
 <p class="center" style="margin:0 0 8px;font-weight:800">اعرض لي الأحكام الخاصة بـ</p>
 <div class="center" style="margin-bottom:16px"><div class="seg" role="group" aria-label="الأحكام الخاصة">${[['m', 'رجل'], ['f', 'امرأة'], ['all', 'الكل']].map(([v, l]) => `<button data-act="w-who" data-v="${v}" aria-pressed="${S.who === v}">${l}</button>`).join('')}</div></div>
 <button class="btn gold xl" data-act="welcome-go">ابدأ</button>
@@ -1943,7 +2045,11 @@ const ACT = {
   'copy-sum': () => copyText(`أتممت عمرتي بحمد الله\nأشواط الطواف: ${n2a(S.tawaf.n)} من ٧\nأشواط السعي: ${n2a(S.sai.n)} من ٧\nالمدة: ${S.started && S.finished ? fmtDur(S.finished - S.started) : '—'}\nتقبّل الله منا ومنكم`),
   'show-welcome': () => showWelcome(),
   'w-who': el => { S.who = el.dataset.v; save(); applyPrefs(); $$('#welcome [data-act=w-who]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.who)); },
-  'welcome-go': () => { S.welcomed = true; save(); $('#welcome').hidden = true; route(); }
+  'welcome-go': () => { S.welcomed = true; save(); $('#welcome').hidden = true; route(); },
+  'welcome-install': () => { S.welcomed = true; save(); $('#welcome').hidden = true; go('install'); },
+  'install-now': () => installNow(),
+  'inst-os': el => { instOS = el.dataset.v; route(); },
+  'copy-link': el => copyText(el.dataset.u)
 };
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); toast('تم النسخ'); }
@@ -1998,7 +2104,7 @@ function init() {
   window.addEventListener('hashchange', route);
   route();
   if (!S.welcomed) showWelcome();
-  if (HOSTED && 'serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
+  if (HOSTED) initInstall();
 }
 init();
 
