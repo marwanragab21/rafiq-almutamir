@@ -437,9 +437,15 @@ ol.inst{list-style:none;padding:0;margin:0}
 .infobox{background:var(--blue3);color:var(--blue);border:1px solid var(--blue)}
 .okbox .ic,.infobox .ic{flex:none;margin-top:3px}
 .infobox a{color:inherit;font-weight:800;word-break:break-all}
+.instbar{display:flex;align-items:center;gap:8px;background:var(--gold3);border:1px solid var(--gold2);border-radius:16px;padding:8px 10px;margin-bottom:12px}
+.instbar>.ic{flex:none;color:var(--gold)}
+.instbar b{flex:1;font-size:.92rem;line-height:1.4}
+.instbar .btn.sm{min-height:38px;padding:6px 12px;font-size:.86rem;flex:none}
+.instbar .ib{flex:none;width:34px;height:34px}
+.welcome .wghost{background:transparent;color:#e6dcc4;box-shadow:inset 0 0 0 1.5px rgba(230,207,155,.45);width:100%;margin-top:10px;min-height:54px}
 .w-inst{display:flex;gap:10px;align-items:flex-start;background:rgba(230,207,155,.14);border:1px solid rgba(230,207,155,.45);border-radius:16px;padding:12px;margin:0 0 16px;max-width:520px;width:100%}
 .w-inst .ic{flex:none;color:#e6cf9b;margin-top:2px}
-.w-inst b{display:block;margin-bottom:8px;line-height:1.6}
+.w-inst b{display:block;line-height:1.6}
 .w-inst .btn{background:#e6cf9b;color:#1c1606;min-height:40px}
 </style>
 </head>
@@ -1563,7 +1569,7 @@ function undo(k) {
 /* ============ install & offline (website build) ============ */
 // true only in the website build (GitHub Pages): enables offline install. The single-file build keeps it false.
 const HOSTED = true;
-const BUILD = '2026-12-15 · 0fc6c905'; // the build writes the date and version id here
+const BUILD = '2026-12-15 · 9422a3e1'; // the build writes the date and version id here
 let pendingReload = false; // an update arrived during live mode; apply it when the user leaves
 const SITE_URL = 'https://marwanragab21.github.io/rafiq-almutamir/';
 const UA = navigator.userAgent || '';
@@ -1581,7 +1587,7 @@ async function offlineReady() {
 function initInstall() {
   if (!('serviceWorker' in navigator)) return;
   try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { return; }
-  const refresh = () => { if (curView === 'home' || curView === 'install') route(); };
+  const refresh = () => { const b = $('.instbar'); if (b) b.outerHTML = instBar(curView); if (curView === 'install') route(); };
   // Updates: an installed app is often resumed, not relaunched, so check for a new version whenever it comes back.
   let lastCheck = 0;
   const check = () => {
@@ -1616,9 +1622,11 @@ function setOffst(el, ok) {
   el.innerHTML = ok ? `${ic('okc')}<span><b>التطبيق مثبّت وجاهز للعمل دون إنترنت.</b> افتحه من أيقونته في أي وقت، حتى في وضع الطيران.</span>`
     : `${ic('clock')}<span><b>جارٍ حفظ التطبيق على جهازك…</b> أبقِه مفتوحًا لحظات وأنت متصل بالإنترنت، ثم أعد فتحه.</span>`;
 }
-function installCard() {
-  if (!HOSTED || isStandalone()) return '';
-  return `<div class="card" id="inst-card"><div class="mode">${ic('phone')}<div><h3>ثبّته ليعمل دون إنترنت</h3><p class="muted small" style="margin:0 0 10px">أضِفه إلى شاشتك الرئيسية الآن وأنت متصل، ثم افتحه من أيقونته في أي وقت، حتى في وضع الطيران.</p><div class="btns">${installEvt ? `<button class="btn" data-act="install-now">${ic('install')} ثبّت الآن</button>` : ''}<a class="btn${installEvt ? ' ghost' : ''}" href="#install">${ic('list')} طريقة التثبيت</a></div></div></div></div>`;
+const needInstall = () => HOSTED && !isStandalone();
+function instBar(v) {
+  if (!needInstall() || v === 'install' || v === 'live') return '';
+  try { if (sessionStorage.getItem(KEY + '-bar')) return ''; } catch (e) {}
+  return `<div class="instbar" role="note">${ic('phone')}<b>ثبّته ليعمل دون إنترنت</b>${installEvt ? `<button class="btn sm" data-act="install-now">ثبّت الآن</button>` : `<a class="btn sm" href="#install">طريقة التثبيت</a>`}<button class="ib" data-act="bar-x" aria-label="إخفاء">${ic('x')}</button></div>`;
 }
 const APPIC = `<svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0b4a38"/><path d="M16 24l16-7 16 7-16 7z" fill="#333"/><path d="M16 24l16 7v18l-16-7z" fill="#111"/><path d="M48 24l-16 7v18l16-7z" fill="#222"/><path d="M16 29l16 7 16-7v3l-16 7-16-7z" fill="#d8b45e"/></svg>`;
 function vInstall() {
@@ -1679,7 +1687,6 @@ function vHome() {
 ${svgHero()}
 </section>
 <section class="card"><div class="prog">${ring(p)}<div>${status}<div class="btns">${btns}</div></div></div></section>
-${installCard()}
 <div class="sec-h"><h2>خريطة الرحلة</h2><a href="#journey">كل المراحل</a></div>
 <section class="card flat" style="padding:10px 6px">${jmap()}</section>
 <div class="sec-h"><h2>وصول سريع</h2></div>
@@ -1811,7 +1818,7 @@ function reviewItems() {
   return out;
 }
 function vGuide(sec) {
-  if (!sec) return {title:'الدليل', tab:'guide', html:`<div class="card"><h3>الدليل المرجعي</h3><p class="small muted" style="margin:0">مراجع سريعة تعينك قبل العمرة وأثناءها.</p></div>${GUIDE.map(g => `<a class="stage-item" href="#guide-${g[0]}"><span class="badge">${ic(g[1])}</span><span><b>${g[2]}</b><small>${g[3]}</small></span>${ic('chev-l')}</a>`).join('')}`};
+  if (!sec) return {title:'الدليل', tab:'guide', html:`<div class="card"><h3>الدليل المرجعي</h3><p class="small muted" style="margin:0">مراجع سريعة تعينك قبل العمرة وأثناءها.</p></div>${[['install', 'phone', 'طريقة التثبيت والعمل دون إنترنت', 'إضافة التطبيق إلى الشاشة الرئيسية على الآيفون والأندرويد']].concat(GUIDE).map(g => `<a class="stage-item" href="#${g[0] === 'install' ? '' : 'guide-'}${g[0]}"><span class="badge">${ic(g[1])}</span><span><b>${g[2]}</b><small>${g[3]}</small></span>${ic('chev-l')}</a>`).join('')}`};
   const g = GUIDE.find(x => x[0] === sec); if (!g) return vGuide('');
   let h = '';
   if (sec === 'checklist') h = `${figure('prep')}<div class="card">${checklist()}</div>`;
@@ -1918,7 +1925,7 @@ function route() {
   catch (e) { console.error(e); out = {title:'خطأ', html:`<div class="empty"><p>حدث خطأ غير متوقع في عرض هذه الصفحة.</p><a class="btn" href="#home">الرئيسية</a></div>`}; }
   document.body.classList.toggle('live', v === 'live');
   const main = $('#view');
-  main.innerHTML = out.html;
+  main.innerHTML = instBar(v) + out.html;
   main.classList.remove('enter'); void main.offsetWidth; main.classList.add('enter');
   $('#ttl').textContent = out.title || 'رفيق المعتمر';
   const back = $('#back'); back.hidden = !out.back; back.dataset.to = out.back || '';
@@ -1946,16 +1953,16 @@ document.addEventListener('visibilitychange', () => { if (curView === 'live') wa
 function showWelcome() {
   const w = $('#welcome');
   w.innerHTML = `${svgHero()}<h2>رفيق المعتمر</h2><p class="lead">دليلك خطوة بخطوة لأداء العمرة على هدي النبي ﷺ</p>
+${needInstall() ? `<div class="w-inst">${ic('phone')}<b>ليعمل في الحرم دون إنترنت، ثبّته على شاشتك الرئيسية الآن وأنت متصل.</b></div>` : ''}
 <ul><li>${ic('book')}<div><b>وضع التعلّم</b><span>شرح مفصّل لكل مرحلة مع الأحكام والرسوم التوضيحية والمراجع الموثّقة.</span></div></li>
 <li>${ic('kaaba')}<div><b>وضع العمرة المباشر</b><span>خطوة واحدة بخط كبير، مع عدّادات الطواف والسعي والأدعية.</span></div></li>
 <li>${ic('okc')}<div><b>يعمل دون اتصال</b><span>يُحفظ تقدّمك تلقائيًا على جهازك، دون تسجيل ولا إرسال بيانات.</span></div></li></ul>
-${HOSTED && !isStandalone() ? `<div class="w-inst">${ic('phone')}<div><b>ليعمل دون إنترنت، ثبّته على شاشتك الرئيسية الآن وأنت متصل.</b><button class="btn sm" data-act="welcome-install">طريقة التثبيت</button></div></div>` : ''}
 <p class="center" style="margin:0 0 8px;font-weight:800">اعرض لي الأحكام الخاصة بـ</p>
 <div class="center" style="margin-bottom:16px"><div class="seg" role="group" aria-label="الأحكام الخاصة">${[['m', 'رجل'], ['f', 'امرأة'], ['all', 'الكل']].map(([v, l]) => `<button data-act="w-who" data-v="${v}" aria-pressed="${S.who === v}">${l}</button>`).join('')}</div></div>
-<button class="btn gold xl" data-act="welcome-go">ابدأ</button>
+${needInstall() ? `<button class="btn gold xl" data-act="welcome-install">${ic('phone')} ثبّت التطبيق</button><button class="btn wghost" data-act="welcome-go">تصفّح دون تثبيت</button>` : '<button class="btn gold xl" data-act="welcome-go">ابدأ</button>'}
 <p class="note">هذا التطبيق وسيلة تعليمية مساعدة، ولا يغني عن سؤال أهل العلم فيما يُشكل.</p>`;
   w.hidden = false;
-  setTimeout(() => { const b = $('#welcome [data-act=welcome-go]'); if (b) b.focus(); }, 60);
+  setTimeout(() => { const b = $('#welcome .btn.xl'); if (b) b.focus(); }, 60);
 }
 
 /* ============ manual correction ============ */
@@ -2068,7 +2075,8 @@ const ACT = {
   'welcome-install': () => { S.welcomed = true; save(); $('#welcome').hidden = true; go('install'); },
   'install-now': () => installNow(),
   'inst-os': el => { instOS = el.dataset.v; route(); },
-  'copy-link': el => copyText(el.dataset.u)
+  'copy-link': el => copyText(el.dataset.u),
+  'bar-x': () => { try { sessionStorage.setItem(KEY + '-bar', '1'); } catch (e) {} const b = $('.instbar'); if (b) b.remove(); }
 };
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); toast('تم النسخ'); }
@@ -2122,7 +2130,7 @@ function init() {
   document.addEventListener('keydown', onKey);
   window.addEventListener('hashchange', route);
   route();
-  if (!S.welcomed) showWelcome();
+  if (!S.welcomed && curView !== 'install') showWelcome();
   if (HOSTED) initInstall();
 }
 init();
