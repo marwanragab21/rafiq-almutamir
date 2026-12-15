@@ -1563,6 +1563,8 @@ function undo(k) {
 /* ============ install & offline (website build) ============ */
 // true only in the website build (GitHub Pages): enables offline install. The single-file build keeps it false.
 const HOSTED = true;
+const BUILD = '2026-12-15 · 0fc6c905'; // the build writes the date and version id here
+let pendingReload = false; // an update arrived during live mode; apply it when the user leaves
 const SITE_URL = 'https://marwanragab21.github.io/rafiq-almutamir/';
 const UA = navigator.userAgent || '';
 const isStandalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
@@ -1580,6 +1582,21 @@ function initInstall() {
   if (!('serviceWorker' in navigator)) return;
   try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { return; }
   const refresh = () => { if (curView === 'home' || curView === 'install') route(); };
+  // Updates: an installed app is often resumed, not relaunched, so check for a new version whenever it comes back.
+  let lastCheck = 0;
+  const check = () => {
+    if (Date.now() - lastCheck < 60000) return;
+    lastCheck = Date.now();
+    navigator.serviceWorker.getRegistration().then(reg => reg && reg.update()).catch(() => {});
+  };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+  let hadController = !!navigator.serviceWorker.controller, reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) { hadController = true; return; } // first install, not an update
+    if (reloading) return;
+    if (curView === 'live') { pendingReload = true; toast('وصل تحديث للتطبيق، وسيُطبَّق بعد خروجك من الوضع المباشر.', 4000); return; }
+    reloading = true; location.reload();
+  });
   window.addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); installEvt = ev; refresh(); });
   window.addEventListener('appinstalled', () => { installEvt = null; toast('تم التثبيت. افتح «رفيق المعتمر» من أيقونته مرة وأنت متصل.', 5000); refresh(); });
   if (isStandalone()) navigator.serviceWorker.ready.then(offlineReady).then(ok => {
@@ -1858,6 +1875,7 @@ ${!canStore ? `<div class="banner">${ic('warn')} التخزين المحلي غ�
 <p class="small">«رفيق المعتمر» وسيلة تعليمية مساعدة لأداء العمرة، مبنية على القرآن الكريم والسنة الصحيحة وأقوال أهل العلم، مع الإشارة إلى مواضع الخلاف المعتبر. ولا يغني عن سؤال أهل العلم فيما يُشكل، والتعليمات التنظيمية تُؤخذ من الجهات الرسمية.</p>
 <p class="small muted">يعمل دون اتصال بالإنترنت، ولا يتطلب تسجيلًا، ولا يرسل أي بيانات.</p>
 <div class="btns"><a class="btn ghost sm" href="#guide-refs">${ic('bookmark')} المراجع</a><button class="btn ghost sm" data-act="show-welcome">شاشة الترحيب</button></div>
+<p class="small muted" style="margin:10px 0 0">الإصدار: <span dir="ltr">${esc(BUILD)}</span></p>
 </div>`};
 }
 
@@ -1893,6 +1911,7 @@ function route() {
   let v = h || 'home', p = '';
   const m = v.match(/^(stage|guide)-([a-z0-9]+)$/i); if (m) { v = m[1]; p = m[2]; }
   if (!VIEWS[v]) v = 'home';
+  if (pendingReload && v !== 'live') { pendingReload = false; location.reload(); return; }
   curView = v; curParam = p;
   let out;
   try { out = VIEWS[v](p); }
